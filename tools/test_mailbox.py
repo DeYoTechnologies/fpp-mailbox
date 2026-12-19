@@ -39,6 +39,12 @@ for v in ("v1", "v2"):
     sh("git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", v, cwd=work)
     sh("git", "tag", v, cwd=work)
 sh("git", "push", "-q", "--tags", "origin", "main", cwd=work)
+V2 = sh("git", "rev-parse", "v2", cwd=work)
+sh("git", "checkout", "-q", "-b", "side", cwd=work)
+open(os.path.join(work, "version.txt"), "w").write("side\n")
+sh("git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qam", "side", cwd=work)
+SIDE = sh("git", "rev-parse", "HEAD", cwd=work)
+sh("git", "push", "-q", "origin", "side", cwd=work)
 plug = os.path.join(MEDIA, "plugins", "fpp-house-scores")
 sh("git", "clone", "-q", origin, plug)
 sh("git", "reset", "-q", "--hard", "v1", cwd=plug)
@@ -90,6 +96,9 @@ cmds = {
     "15-notag": {"cmd": "plugin_update", "args": {"plugin": "fpp-house-scores", "tag": "v9"}},
     "16-back": {"cmd": "plugin_rollback", "args": {"plugin": "fpp-house-scores"}},
     "17-test": {"cmd": "house_scores_test", "args": {"kind": "takeover"}},
+    "18-commit": {"cmd": "plugin_update", "args": {"plugin": "fpp-house-scores", "commit": V2[:10]}},
+    "19-offbranch": {"cmd": "plugin_update", "args": {"plugin": "fpp-house-scores", "commit": SIDE}},
+    "19b-both": {"cmd": "plugin_update", "args": {"plugin": "fpp-house-scores", "tag": "v2", "commit": V2}},
 }
 put = {f"inbox/{k}.json": json.dumps(v) for k, v in cmds.items()}
 put["inbox/bad id!.json"] = "{}"
@@ -127,8 +136,11 @@ check("plugin_update to tag", u["ok"] and u["result"]["changed"], u)
 check("self-update refused", not out("14-self")["ok"])
 check("missing tag refused", not out("15-notag")["ok"] and "not found" in out("15-notag")["error"], out("15-notag"))
 check("info saw v2", out("13-info")["result"]["describe"].startswith("v2"), out("13-info"))
-check("rollback to v1", out("16-back")["ok"] and open(os.path.join(plug, "version.txt")).read().strip() == "v1")
-check("install ran after update+rollback", open(os.path.join(MEDIA, "logs", "install-marker.log")).read().split() == ["v2", "v1"])
+check("rollback to v1", out("16-back")["ok"] and out("16-back")["result"]["to"] == sh("git", "-c", "safe.directory=*", "rev-parse", "--short=7", "v1", cwd=plug))
+check("commit update (on main)", out("18-commit")["ok"] and out("18-commit")["result"]["changed"], out("18-commit"))
+check("off-branch commit refused", not out("19-offbranch")["ok"] and "not on" in out("19-offbranch")["error"], out("19-offbranch"))
+check("tag+commit refused", not out("19b-both")["ok"])
+check("install ran after update, rollback, commit update", open(os.path.join(MEDIA, "logs", "install-marker.log")).read().split() == ["v2", "v1", "v2"])
 check("plugin checkout still owned by fpp", sh("stat", "-c", "%U", os.path.join(plug, ".git", "HEAD")) == "fpp")
 check("test request queued", json.load(open(os.path.join(MEDIA, "config", "house-scores-test.request")))["kind"] == "takeover")
 check("bad id answered", not json.loads(repo.read("outbox/bad id!.json"))["ok"])
@@ -168,6 +180,5 @@ check("bad token reported", "401" in stt["last_error"] and "token" in stt["last_
 check("log has no token", "t0k" not in open(os.path.join(MEDIA, "logs", "fpp-mailbox.log")).read())
 
 print("\n%d failed" % len(fails) if fails else "\nALL PASS")
-print(json.dumps(out("16-back"))); print(open(os.path.join(MEDIA, "logs", "install-marker.log")).read())
 shutil.rmtree(T, ignore_errors=True)
 sys.exit(1 if fails else 0)

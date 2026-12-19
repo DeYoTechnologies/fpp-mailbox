@@ -8,7 +8,8 @@ How it works
 
 Safety
   * Only the commands in COMMANDS exist. There is no shell command. Unknown commands are rejected and logged.
-  * Plugins can only be updated to a git TAG, only plugins listed in allowed_plugins, and the previous
+  * Plugins only move to a named release (git tag, or exact commit already on origin main), only plugins in
+    allowed_plugins, and the previous
     commit is remembered so plugin_rollback can put it back. The mailbox never updates itself.
   * FPP commands are limited to allowed_fpp_commands; file uploads only go to the media folders in PUT_KINDS.
   * The GitHub token is read from a separate file (mode 600) and never written to a result or the log.
@@ -372,16 +373,33 @@ def c_plugin_info(cfg, gh, args):
 
 
 def c_plugin_update(cfg, gh, args):
-    name, tag = args.get("plugin", ""), args.get("tag", "")
-    if not re.match(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,60}$", tag):
-        raise CommandError("tag missing or invalid - updates only go to a git tag")
+    """Move a plugin to an exact, named release: a git tag, or a commit (7-40 hex) that is already on
+    origin's branch. Never 'whatever is latest'."""
+    name, tag, commit = args.get("plugin", ""), args.get("tag", ""), args.get("commit", "")
+    if tag and not re.match(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,60}$", tag):
+        raise CommandError("invalid tag")
+    if commit and not re.match(r"^[0-9a-fA-F]{7,40}$", commit):
+        raise CommandError("commit must be 7-40 hex characters")
+    if bool(tag) == bool(commit):
+        raise CommandError("give exactly one of tag or commit")
     d = plugin_path(name)
     rc, out = git(d, "fetch", "--force", "--tags", "origin")
     if rc:
         raise CommandError(f"git fetch failed: {out}")
-    rc, target = git(d, "rev-parse", "--verify", f"refs/tags/{tag}^{{commit}}")
-    if rc:
-        raise CommandError(f"tag {tag} not found on origin")
+    if tag:
+        rc, target = git(d, "rev-parse", "--verify", f"refs/tags/{tag}^{{commit}}")
+        if rc:
+            raise CommandError(f"tag {tag} not found on origin")
+    else:
+        rc, target = git(d, "rev-parse", "--verify", f"{commit}^{{commit}}")
+        if rc:
+            raise CommandError(f"commit {commit} not found after fetching origin")
+        _, branch = git(d, "rev-parse", "--abbrev-ref", "origin/HEAD")
+        branch = branch if branch.startswith("origin/") and " " not in branch else "origin/main"
+        rc, _ = git(d, "merge-base", "--is-ancestor", target, branch)
+        if rc:
+            raise CommandError(f"commit {commit} is not on {branch} (push it to the branch first)")
+        tag = commit[:12]
     _, before = git(d, "rev-parse", "HEAD")
     if before == target:
         return {"plugin": name, "tag": tag, "changed": False, "head": target[:7]}

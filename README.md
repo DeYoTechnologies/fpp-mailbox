@@ -17,7 +17,8 @@ fppd, and move allowed plugins to tagged releases. Keep the ops repo private and
 
 ## Safety model
 - Only the commands below exist. **No shell.** Unknown commands are rejected and logged.
-- `plugin_update` only moves an allowed plugin to a **git tag**; the previous commit is saved so
+- `plugin_update` only moves an allowed plugin to a **named release** (a git tag, or an exact commit already on
+  origin's main - never "latest"); the previous commit is saved so
   `plugin_rollback` restores it. The mailbox never updates itself (update it with Plugin Manager).
 - `fpp_command` only for names in `allowed_fpp_commands`; `put_file` only into media folders
   (sequences, playlists, music, videos, effects, images, scripts) from `files/` in the ops repo.
@@ -43,14 +44,15 @@ Result `outbox/<id>.json`: `{"id","cmd","ok","received","finished","result" | "e
 | fppd_restart | - | restart fppd |
 | service_restart | service | systemctl restart (allowed: the allowed plugins' services, e.g. fpp-house-scores) |
 | plugin_info | plugin | head, tag, last 8 commits, rollback point |
-| plugin_update | plugin, tag | fetch, reset to the tag, run scripts/fpp_install.sh |
+| plugin_update | plugin, and tag OR commit (7-40 hex, must already be on origin's main) | fetch, reset to exactly that release, run scripts/fpp_install.sh |
 | plugin_rollback | plugin | back to the commit before the last update (run again to undo) |
 | put_file | kind, name, src (files/... in the ops repo), sha256 (optional) | copy a file into /home/fpp/media/<kind>/<name>, owned by fpp |
 | house_scores_test | kind: touchdown or takeover | queue the House Scores test |
 
 ## Releasing plugin changes (gated updates)
-Push to the plugin repo, then tag: `git tag v2026.12.19a && git push origin v2026.12.19a`, then send
-`plugin_update {plugin, tag}`. Plugin Manager's "Update Now" still works (it moves to the latest main).
+Push to the plugin repo's main, then send `plugin_update {"plugin": "...", "commit": "<sha>"}` (or a `tag` if you
+made one). Check with `plugin_info`; undo with `plugin_rollback`. Plugin Manager's "Update Now" still works
+(it moves to the latest main).
 
 ## Install
 FPP -> Content Setup -> Plugin Manager -> "Retrieve Plugin Info" with
