@@ -31,7 +31,7 @@ LOGFILE = os.path.join(MEDIA, "logs", "fpp-mailbox.log")
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 DEFAULTS = {
-    "repo": "",                         # owner/name of the PRIVATE ops repo, e.g. deyotay/fpp-ops
+    "repo": "",                         # owner/name of the PRIVATE ops repo, e.g. DeYoTechnologies/fpp-ops
     "branch": "main",
     "poll_sec": 20,
     "github_api": "https://api.github.com",

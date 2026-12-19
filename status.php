@@ -64,7 +64,7 @@ tagged releases) through a private GitHub repo. There is no shell access.</p>
 <form method="post">
 <input type="hidden" name="save" value="1">
 <table class="fppTable">
-<tr><td>Ops repo (private)</td><td><input name="repo" size="40" placeholder="deyotay/fpp-ops" value="<?php echo htmlspecialchars($cfg['repo']); ?>"></td></tr>
+<tr><td>Ops repo (private)</td><td><input name="repo" size="40" placeholder="DeYoTechnologies/fpp-ops" value="<?php echo htmlspecialchars($cfg['repo']); ?>"></td></tr>
 <tr><td>Branch</td><td><input name="branch" size="12" value="<?php echo htmlspecialchars($cfg['branch']); ?>"></td></tr>
 <tr><td>GitHub token</td><td><input name="token" type="password" size="40" autocomplete="off" placeholder="<?php echo $tokSet ? "saved (" . htmlspecialchars($tokHint) . ") - leave empty to keep" : "paste fine-grained token"; ?>">
  <?php if ($tokSet) { ?><label><input type="checkbox" name="clear_token" value="1"> remove saved token</label><?php } ?></td></tr>

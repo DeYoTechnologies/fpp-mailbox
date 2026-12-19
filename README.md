@@ -9,6 +9,12 @@ FPP mailbox --polls--> runs the command --one commit--> outbox/<id>.json (+ remo
 Claude --git pull--> reads outbox/<id>.json
 ```
 
+## Using it yourself
+Anyone can install this plugin. Create your OWN private ops repo (with a README so it has a first commit) and a
+fine-grained token for only that repo (Contents: read and write). Whoever can push to your ops repo - you, or an AI
+assistant you give access - can run every command below on your FPP: start/stop playlists, upload files, restart
+fppd, and move allowed plugins to tagged releases. Keep the ops repo private and its collaborators few.
+
 ## Safety model
 - Only the commands below exist. **No shell.** Unknown commands are rejected and logged.
 - `plugin_update` only moves an allowed plugin to a **git tag**; the previous commit is saved so
@@ -48,8 +54,8 @@ Push to the plugin repo, then tag: `git tag v2026.12.19a && git push origin v202
 
 ## Install
 FPP -> Content Setup -> Plugin Manager -> "Retrieve Plugin Info" with
-`https://raw.githubusercontent.com/deyotay/fpp-mailbox/main/pluginInfo.json`, Install.
-Then Status/Control -> Mailbox: ops repo (`deyotay/fpp-ops`), token, Save. The ops repo needs at least one commit
+`https://raw.githubusercontent.com/DeYoTechnologies/fpp-mailbox/main/pluginInfo.json`, Install.
+Then Status/Control -> Mailbox: ops repo (`DeYoTechnologies/fpp-ops`), token, Save. The ops repo needs at least one commit
 (create it with a README).
 
 Config `/home/fpp/media/config/fpp-mailbox.json`, log `/home/fpp/media/logs/fpp-mailbox.log`.

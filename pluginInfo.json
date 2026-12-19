@@ -3,9 +3,9 @@
   "name": "Mailbox",
   "author": "DeYo Technologies",
   "description": "Lets an assistant operate this FPP through a private GitHub repo: status, logs, allow-listed FPP commands, file uploads, and plugin updates to tagged releases with rollback. No shell access.",
-  "homeURL": "https://github.com/deyotay/fpp-mailbox",
-  "srcURL": "https://github.com/deyotay/fpp-mailbox.git",
-  "bugURL": "https://github.com/deyotay/fpp-mailbox/issues",
+  "homeURL": "https://github.com/DeYoTechnologies/fpp-mailbox",
+  "srcURL": "https://github.com/DeYoTechnologies/fpp-mailbox.git",
+  "bugURL": "https://github.com/DeYoTechnologies/fpp-mailbox/issues",
   "allowUpdates": 1,
   "versions": [
     {
