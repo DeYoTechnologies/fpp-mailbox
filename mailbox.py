@@ -20,7 +20,7 @@ import base64, fcntl, hashlib, json, os, re, shutil, subprocess, sys, time, trac
 import urllib.error, urllib.parse, urllib.request
 from datetime import datetime
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 MEDIA = os.environ.get("FPP_MEDIA", "/home/fpp/media")
 PLUGIN_DIR = os.environ.get("FPP_PLUGIN_DIR", os.path.join(MEDIA, "plugins"))
 CFG_FILE = os.path.join(MEDIA, "config", "fpp-mailbox.json")
@@ -372,6 +372,28 @@ def c_plugin_info(cfg, gh, args):
             "rollback_to": load_json(ROLLBACK_FILE, {}).get(name)}
 
 
+def repair_git_owner(d):
+    """FPP's own Plugin Manager runs git as root, which leaves root-owned files in .git (FETCH_HEAD,
+    objects...) and then 'git fetch' as the checkout's owner fails with Permission denied. As root, give
+    anything in the plugin's .git back to the checkout's owner. Returns how many paths were fixed."""
+    if os.geteuid() != 0:
+        return 0
+    st = os.stat(d)
+    fixed = 0
+    for root, dirs, files in os.walk(os.path.join(d, ".git")):
+        for p in [root] + [os.path.join(root, f) for f in files]:
+            try:
+                ls = os.lstat(p)
+                if ls.st_uid != st.st_uid or ls.st_gid != st.st_gid:
+                    os.lchown(p, st.st_uid, st.st_gid)
+                    fixed += 1
+            except OSError:
+                pass
+    if fixed:
+        log(f"repaired ownership of {fixed} path(s) in {d}/.git")
+    return fixed
+
+
 def c_plugin_update(cfg, gh, args):
     """Move a plugin to an exact, named release: a git tag, or a commit (7-40 hex) that is already on
     origin's branch. Never 'whatever is latest'."""
@@ -383,6 +405,7 @@ def c_plugin_update(cfg, gh, args):
     if bool(tag) == bool(commit):
         raise CommandError("give exactly one of tag or commit")
     d = plugin_path(name)
+    repaired = repair_git_owner(d)
     rc, out = git(d, "fetch", "--force", "--tags", "origin")
     if rc:
         raise CommandError(f"git fetch failed: {out}")
@@ -411,7 +434,7 @@ def c_plugin_update(cfg, gh, args):
     save_json(ROLLBACK_FILE, rb)
     log(f"plugin_update {name}: {before[:7]} -> {tag} ({target[:7]})")
     return {"plugin": name, "tag": tag, "changed": True, "from": before[:7], "to": target[:7],
-            "install": reinstall(d)}
+            "install": reinstall(d), "repaired_git_files": repaired}
 
 
 def c_plugin_rollback(cfg, gh, args):
@@ -422,6 +445,7 @@ def c_plugin_rollback(cfg, gh, args):
     if not prev:
         raise CommandError("no previous version recorded for this plugin")
     _, before = git(d, "rev-parse", "HEAD")
+    repair_git_owner(d)
     rc, out = git(d, "reset", "--hard", prev)
     if rc:
         raise CommandError(f"git reset failed: {out}")

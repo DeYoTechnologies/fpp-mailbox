@@ -50,6 +50,11 @@ sh("git", "clone", "-q", origin, plug)
 sh("git", "reset", "-q", "--hard", "v1", cwd=plug)
 sh("chown", "-R", "fpp:fpp", plug)
 sh("chown", "-R", "fpp:fpp", origin)
+# FPP's Plugin Manager runs git as root: a root-owned FETCH_HEAD broke 'git fetch' as fpp (house, Dec 20)
+with open(os.path.join(plug, ".git", "FETCH_HEAD"), "w") as f:
+    f.write("")
+os.chown(os.path.join(plug, ".git", "FETCH_HEAD"), 0, 0)
+os.chmod(os.path.join(plug, ".git", "FETCH_HEAD"), 0o644)
 
 repo = fakes.Repo()
 gh_srv = fakes.serve(fakes.make_github(repo))
